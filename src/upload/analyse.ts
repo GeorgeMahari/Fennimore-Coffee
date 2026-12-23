@@ -147,7 +147,7 @@ const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 const nice = (n: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: n < 100 ? 1 : 0 }).format(n)
 const pct = (n: number) => `${Math.round(n * 100)}%`
 
-export function analyse(table: Table, mapping: Mapping): Report {
+function readRecords(table: Table, mapping: Mapping) {
   const records: { t: number; value: number; group: string }[] = []
   const skipped: Skipped[] = []
   const reasons = new Map<string, number>()
@@ -172,7 +172,7 @@ export function analyse(table: Table, mapping: Mapping): Report {
     }
     const sign = /[$€£¥]/.exec(text(row[mapping.value]))?.[0]
     if (sign) signs.set(sign, (signs.get(sign) ?? 0) + 1)
-    // "Latte", "latte " and "LATTE" are one group. The most common spelling names it.
+    // "Latte", "latte " and "LATTE" are one group.
     const label = mapping.category === null ? '' : blank(row[mapping.category]) ? 'Not specified' : text(row[mapping.category]).replace(/\s+/g, ' ')
     const group = label.toLowerCase()
     const spellings = names.get(group) ?? new Map<string, number>()
@@ -181,6 +181,19 @@ export function analyse(table: Table, mapping: Mapping): Report {
     records.push({ t, value, group })
   })
 
+  /** The most common spelling names a group. */
+  const nameOf = (group: string) => [...(names.get(group) ?? [])].toSorted((a, b) => b[1] - a[1])[0]?.[0] ?? group
+  return { records, skipped, reasons, signs, read, skippedTotal, nameOf }
+}
+
+/** Date, category and value of every usable row, ready to export. */
+export function cleanRows(table: Table, mapping: Mapping): (string | number)[][] {
+  const { records, nameOf } = readRecords(table, mapping)
+  return records.map((r) => [iso(r.t), nameOf(r.group), r.value])
+}
+
+export function analyse(table: Table, mapping: Mapping): Report {
+  const { records, skipped, reasons, signs, read, skippedTotal, nameOf } = readRecords(table, mapping)
   const total = records.reduce((sum, r) => sum + r.value, 0)
   const from = records.reduce((a, r) => Math.min(a, r.t), Infinity), to = records.reduce((a, r) => Math.max(a, r.t), -Infinity)
   const span = records.length ? (to - from) / DAY + 1 : 0
@@ -205,7 +218,7 @@ export function analyse(table: Table, mapping: Mapping): Report {
   const occurs = new Array<number>(7).fill(0)
   if (span < 40_000) for (let k = 0; k < span; k++) occurs[(new Date(from + k * DAY).getUTCDay() + 6) % 7]! += 1
   const weekdays = perWeekday.map((v, i) => (occurs[i] ? v / occurs[i]! : 0))
-  const ranked = mapping.category === null ? [] : [...groups].map(([key, g]) => ({ name: [...names.get(key)!].toSorted((a, b) => b[1] - a[1])[0]![0], ...g })).sort((a, b) => b.total - a.total)
+  const ranked = mapping.category === null ? [] : [...groups].map(([key, g]) => ({ name: nameOf(key), ...g })).sort((a, b) => b.total - a.total)
   const currency = [...signs].toSorted((a, b) => b[1] - a[1])[0]?.[0] ?? null
   const amount = (n: number) => `${n < 0 ? '-' : ''}${currency ?? ''}${nice(Math.abs(n))}`
 

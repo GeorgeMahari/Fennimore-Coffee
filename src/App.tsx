@@ -1,0 +1,16 @@
+import { domAnimation, domMax, LazyMotion, MotionConfig } from 'motion/react'
+import { lazy, Suspense, useEffect } from 'react'
+import { Shell } from './components/Shell'
+import { Toasts } from './components/Toasts'
+import { Loading } from './components/Empty'
+import { Link } from './components/Link'
+import { brand, products, shops } from './content'
+import { readFilter } from './lib/filters'
+import { usePlace } from './lib/router'
+import { ProductList, ProductPage, ShopList, ShopPage } from './pages/Details'
+import { Landing } from './pages/Landing'
+import { Overview } from './pages/Overview'
+import { YourData } from './pages/YourData'
+import { pages } from './routes'
+
+void lazy; void Suspense; void Loading; void domAnimation; void domMax

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { analyse, detect, readDate, readNumber, toTable } from './analyse.ts'
+import { landing } from '../content.ts'
+import { analyse, cleanRows, detect, readDate, readNumber, toTable } from './analyse.ts'
 import { FileProblem, parseText, readFile } from './read.ts'
 import { messySample } from './sample.ts'
 
@@ -57,6 +58,16 @@ describe('messy files', () => {
   it('gives up politely when there is nothing to chart', () => {
     expect(detect(toTable(parseText('name,city\nAna,Iasi\nDan,Cluj')))).toBeNull()
   })
+})
+
+it('reads the landing page example as shown there', () => {
+  const table = toTable(parseText(['Date;Department;Total', ...landing.messy.lines.map((l) => l.raw)].join('\n')))
+  const mapping = { date: 0, value: 2, category: 1, order: 'dmy' } as const
+  const { skipped, groups } = analyse(table, mapping)
+  expect(skipped.map((s) => s.reason)).toEqual(landing.messy.lines.flatMap((l) => l.skipped ?? []))
+  const shown = cleanRows(table, mapping).map(([d, g, v]) => [new Date(d as string).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }), g, (v as number).toLocaleString('en-US', { minimumFractionDigits: 2 })])
+  expect(shown).toEqual(landing.messy.lines.flatMap((l) => (l.read ? [l.read] : [])))
+  expect(groups).toHaveLength(2)
 })
 
 describe('readFile', () => {

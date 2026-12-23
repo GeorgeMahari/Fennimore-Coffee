@@ -135,6 +135,14 @@ export const landing = {
     intro: 'Mixed dates, currency signs, decimal commas, blank rows. PULSE reads the file, shows you what it understood and tells you exactly what it skipped.',
     action: 'Try your own file',
     privacy: 'Files are read in your browser. Nothing is uploaded.',
+    /** Raw lines and what the reader makes of them. A test keeps the two in step. */
+    lines: [
+      { raw: '03/05/2026;Tyres;€41.20', read: ['3 May 2026', 'Tyres', '41.20'] },
+      { raw: '2026-05-04; TYRES ;41,20', read: ['4 May 2026', 'Tyres', '41.20'] },
+      { raw: '16 May 2026;;€ 1.055,00', read: ['16 May 2026', 'Not specified', '1,055.00'] },
+      { raw: 'last week?;Helmets;€48.10', skipped: 'Date not understood' },
+      { raw: 'TOTAL;;€1,185.50', skipped: 'Summary row' },
+    ] as { raw: string; read?: string[]; skipped?: string }[],
   },
   close: {
     title: 'See it with real questions in mind',
