@@ -1,6 +1,6 @@
 # QA results
 
-Checked on 23 December 2026 on the production build, served locally under `/Fennimore-Coffee/`, the same path as on GitHub Pages. The published site has not been tested yet.
+Checked on 23 December 2026 on the production build, served locally under `/Fennimore-Coffee/`, the same path as on GitHub Pages. The published site was then checked at https://georgemahari.github.io/Fennimore-Coffee/.
 
 ## Summary
 
@@ -13,6 +13,8 @@ Checked on 23 December 2026 on the production build, served locally under `/Fenn
 | WebKit, Safari's engine: the same with 4 simulated iPhones and iPads | 75 of 75, three runs in a row |
 | Firefox on Linux: the same without device simulation | 59 of 59 |
 | Clean install and build on Linux with Node 22, as on GitHub, and Node 26 | Pass |
+| Published site: Chrome and WebKit | 75 of 75 in each |
+| Published site: Lighthouse mobile, landing, overview and your data | 100 in all four categories, median of 3 runs |
 | Development server | No errors on the 5 pages opened |
 | Screenshots: 6 page types, 320 to 1920 px, 2 themes | No sideways overflow, no console or page errors |
 

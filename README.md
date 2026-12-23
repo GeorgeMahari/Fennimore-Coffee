@@ -4,6 +4,8 @@ An interactive dashboard for a fictional four-shop coffee chain, Fennimore Coffe
 
 Everything runs in the browser. There is no backend, and the coffee figures are generated demo data.
 
+**Live demo:** https://georgemahari.github.io/Fennimore-Coffee/
+
 ![Overview page](docs/overview-light.webp)
 
 | Landing page | Your own data |
@@ -43,7 +45,7 @@ npm run dev
 | `npm run qa:shots` | Screenshots at 360, 768, 1280 and 1920 px in both themes |
 | `npm run qa:lighthouse` | Lighthouse, mobile |
 
-The QA commands use an installed Google Chrome. For other engines run `npx playwright install firefox webkit`, then set `BROWSER=firefox` or `BROWSER=webkit` before `npm run qa:flow`.
+The QA commands use an installed Google Chrome. For other engines run `npx playwright install firefox webkit`, then set `BROWSER=firefox` or `BROWSER=webkit` before `npm run qa:flow`. Set `SITE` to a published address, ending in `/`, to check that instead of the local build.
 
 ## Rebrand it
 
