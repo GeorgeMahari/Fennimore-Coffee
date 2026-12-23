@@ -60,8 +60,9 @@ export function Chart({ title, note, summary, legend, caption, height, fill = fa
       setNarrow(el.clientWidth < 520)
       chart.current?.resize()
     })
-    const near = new IntersectionObserver(([entry]) => {
-      if (!entry?.isIntersecting) return
+    const near = new IntersectionObserver((entries) => {
+      // A busy device reports several changes at once, so all of them count.
+      if (!entries.some((e) => e.isIntersecting)) return
       near.disconnect()
       import('./engine').then(({ create }) => {
         if (gone) return

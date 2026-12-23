@@ -1,11 +1,11 @@
 import { buildSkyline, createRenderer } from './model'
 
 /** Runs the skyline on a canvas. It draws only while a beat or a tilt is in progress. */
-export function startSkyline(canvas: HTMLCanvasElement, values: number[][], colors: string[], onReady: () => void) {
+export function startSkyline(canvas: HTMLCanvasElement, values: number[][], colors: string[], onReady: () => void, onTooSlow: () => void) {
   const renderer = createRenderer(canvas)
   const { scene, camera, pose } = buildSkyline(values, colors)
   const box = canvas.parentElement!
-  let frame = 0, last = 0, beat = 0, rest = 0.6, inView = true, ready = false
+  let frame = 0, last = 0, beat = 0, rest = 0.6, inView = true, ready = false, slow = 0
   const tilt = { x: 0, y: 0 }, aim = { x: 0, y: 0 }
 
   const size = () => {
@@ -17,6 +17,9 @@ export function startSkyline(canvas: HTMLCanvasElement, values: number[][], colo
   }
   const draw = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000)
+    // Some machines draw 3D without a graphics card. They get the still picture back.
+    slow = now - last > 70 ? slow + 1 : Math.max(0, slow - 0.25)
+    if (slow > 8) { stop(); onTooSlow(); return }
     last = now
     if (rest > 0) rest -= dt
     else { beat += dt / 2.4; if (beat >= 1) { beat = 0; rest = 3.5 } }
@@ -34,17 +37,18 @@ export function startSkyline(canvas: HTMLCanvasElement, values: number[][], colo
     aim.y = (e.clientX / innerWidth - 0.5) * 0.28
     aim.x = (e.clientY / innerHeight - 0.5) * 0.08
   }
-  const seen = new IntersectionObserver(([e]) => { inView = !!e?.isIntersecting; run() })
+  const seen = new IntersectionObserver((entries) => { inView = !!entries.at(-1)?.isIntersecting; run() })
   const sizes = new ResizeObserver(size)
   seen.observe(box)
   sizes.observe(box)
   addEventListener('pointermove', move, { passive: true })
   document.addEventListener('visibilitychange', run)
-  return () => {
+  function stop() {
     cancelAnimationFrame(frame)
     seen.disconnect(); sizes.disconnect()
     removeEventListener('pointermove', move)
     document.removeEventListener('visibilitychange', run)
     renderer.dispose()
   }
+  return stop
 }

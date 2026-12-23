@@ -24,7 +24,7 @@ export function Skyline() {
     let stop: (() => void) | undefined, gone = false, timer = 0
     const start = () => {
       if (gone || !canvas.current || !capable()) return
-      import('./live').then(({ startSkyline }) => { if (!gone && canvas.current) stop = startSkyline(canvas.current, ...rowsBySize(values), () => { setLive(true) }) }, () => { /* the still stays */ })
+      import('./live').then(({ startSkyline }) => { if (!gone && canvas.current) stop = startSkyline(canvas.current, ...rowsBySize(values), () => { setLive(true) }, () => { setLive(false) }) }, () => { /* the still stays */ })
     }
     // Phones wait for the first touch or scroll, so the page itself comes first.
     const touch = matchMedia('(pointer: coarse)').matches
