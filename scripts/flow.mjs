@@ -1,20 +1,23 @@
 // Uses the built site the way a visitor would, several journeys at a time, and scans every page type for accessibility.
-// Usage: npm run qa:flow [-- journey ...]
+// Usage: npm run qa:flow [-- journey ...]   BROWSER=firefox or webkit for other engines (chrome by default)
 import { readFile } from 'node:fs/promises'
 import AxeBuilder from '@axe-core/playwright'
-import { chromium } from 'playwright'
+import { chromium, devices, firefox, webkit } from 'playwright'
 import { serve } from './serve.mjs'
 
 const site = await serve()
-const browser = await chromium.launch({ channel: 'chrome' })
+const engine = process.env.BROWSER ?? 'chrome'
+const chrome = engine === 'chrome'
+const browser = await (chrome ? chromium.launch({ channel: 'chrome' }) : { firefox, webkit }[engine].launch())
 const results = []
 const check = (name, ok, detail = '') => { results.push(ok); console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : detail) }
-const open = async (path, options = {}) => {
-  const context = await browser.newContext({ viewport: { width: 1360, height: 900 }, colorScheme: 'light', acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'], ...options })
+const open = async (path, { prepare, quiet, ...options } = {}) => {
+  const context = await browser.newContext({ viewport: { width: 1360, height: 900 }, colorScheme: 'light', acceptDownloads: true, ...(chrome && { permissions: ['clipboard-read', 'clipboard-write'] }), ...options })
   const page = await context.newPage()
-  page.setDefaultTimeout(8000)
+  page.setDefaultTimeout(Number(process.env.TIMEOUT ?? 8000))
+  await prepare?.(page)
   page.on('pageerror', (e) => check(`no page error on ${path}`, false, e.message))
-  page.on('console', (m) => { if (m.type() === 'error') check(`no console error on ${path}`, false, m.text().slice(0, 300)) })
+  page.on('console', (m) => { if (m.type() === 'error' && !quiet) check(`no console error on ${path}`, false, m.text().slice(0, 300)) })
   await page.goto(site.url + path, { waitUntil: 'load' })
   await page.waitForTimeout(900)
   return page
@@ -29,7 +32,7 @@ const journeys = {
     const before = await revenue(page)
     await page.getByRole('button', { name: /^Shops:/ }).click()
     await page.getByRole('checkbox', { name: 'Old Mill' }).check()
-    await page.waitForFunction((was) => document.querySelector('[aria-label="Key figures"] .sr-only').textContent !== was, before)
+    await page.waitForFunction((was) => { const now = document.querySelector('[aria-label="Key figures"] .sr-only')?.textContent; return now && now !== was }, before)
     const mill = await revenue(page)
     check('shop filter changes the figures', mill !== before)
     check('filter is in the address', page.url().endsWith('?shops=old-mill'), page.url())
@@ -37,16 +40,17 @@ const journeys = {
     check('Escape closes the menu and returns focus', await page.evaluate(() => document.activeElement?.textContent?.includes('Old Mill')))
     await page.getByRole('button', { name: /^Period:/ }).click()
     await page.getByRole('button', { name: 'Full year' }).click()
-    await page.waitForFunction((was) => document.querySelector('[aria-label="Key figures"] .sr-only').textContent !== was, mill)
+    await page.waitForFunction((was) => { const now = document.querySelector('[aria-label="Key figures"] .sr-only')?.textContent; return now && now !== was }, mill)
     check('full year says there is nothing to compare with', (await page.getByText('No earlier data to compare').count()) === 4)
     const year = await revenue(page)
     await page.getByRole('button', { name: 'Copy link' }).click()
-    const link = await page.evaluate(() => navigator.clipboard.readText())
+    check('copying a link is confirmed', await page.getByText(/Link copied|Copying is blocked/).first().isVisible())
+    const link = chrome ? await page.evaluate(() => navigator.clipboard.readText()) : page.url()
     const other = await open(link.slice(site.url.length))
     await other.waitForFunction((want) => document.querySelector('[aria-label="Key figures"] .sr-only')?.textContent === want, year, { timeout: 5000 }).catch(() => {})
     check('a shared link opens the same view', (await revenue(other)) === year)
     await page.getByRole('button', { name: 'Clear' }).first().click()
-    await page.waitForFunction((want) => document.querySelector('[aria-label="Key figures"] .sr-only').textContent === want, before)
+    await page.waitForFunction((want) => document.querySelector('[aria-label="Key figures"] .sr-only')?.textContent === want, before)
     check('Clear brings the first view back', true)
   },
   async drilldown() {
@@ -58,7 +62,7 @@ const journeys = {
     await page.mouse.click(box.x + 190, box.y + box.height / 8)
     await page.waitForURL('**/app/locations/harbour-street/**', { timeout: 4000 }).catch(() => {})
     check('clicking a bar opens the shop', page.url().includes('/app/locations/harbour-street/'), page.url())
-    check('focus moves to the new title', await page.evaluate(() => document.activeElement?.tagName === 'H1'))
+    check('focus moves to the new title', await page.waitForFunction(() => document.activeElement?.tagName === 'H1').then(() => true, () => false))
     const products = chart(page, 'Top products')
     await products.getByRole('button', { name: /as a table/ }).click()
     await products.getByRole('link', { name: 'Batch brew' }).click()
@@ -125,13 +129,13 @@ const journeys = {
     check('nothing is sent anywhere', requests.length === 0, requests.join(', '))
   },
   async phone() {
-    const page = await open('app/', { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true })
+    const page = await open('app/', { viewport: { width: 360, height: 740 }, ...(engine !== 'firefox' && { isMobile: true }), hasTouch: true })
     const before = await revenue(page)
     await page.getByRole('button', { name: 'Last 90 days' }).tap()
     await page.getByRole('dialog').getByRole('checkbox', { name: 'Bakery' }).check()
     await page.getByRole('button', { name: 'Show results' }).tap()
-    await page.waitForTimeout(900)
-    check('filters work in the phone sheet', page.url().includes('categories=bakery') && (await revenue(page)) !== before)
+    const changed = await page.waitForFunction((was) => { const now = document.querySelector('[aria-label="Key figures"] .sr-only')?.textContent; return now && now !== was }, before).then(() => true, () => false)
+    check('filters work in the phone sheet', changed && page.url().includes('categories=bakery'))
     await page.getByRole('navigation', { name: 'Main' }).last().getByRole('link', { name: 'Shops' }).tap()
     check('the bottom bar changes pages', await page.getByRole('heading', { level: 1, name: 'Shops' }).waitFor({ timeout: 3000 }).then(() => true, () => false))
   },
@@ -149,8 +153,89 @@ const journeys = {
     const landing = await open('')
     await landing.getByRole('link', { name: 'Open dashboard' }).first().click()
     check('landing opens the dashboard', await landing.getByRole('heading', { level: 1, name: 'Overview' }).waitFor({ timeout: 4000 }).then(() => true, () => false))
+    check('focus follows to the dashboard title', await landing.waitForFunction(() => document.activeElement?.tagName === 'H1').then(() => true, () => false))
   },
 }
+const pages = (await readFile('dist/sitemap.xml', 'utf8')).match(/<loc>[^<]+/g).map((l) => new URL(l.slice(5)).pathname.slice(new URL(site.url).pathname.length))
+Object.assign(journeys, {
+  async 'every page'() {
+    const list = [...pages]
+    let count = 0
+    await Promise.all([1, 2, 3].map(async () => {
+      for (let path = list.shift(); path !== undefined; path = list.shift()) {
+        const page = await open(path)
+        const titles = await page.locator('h1').count(), broken = (await page.locator('main').textContent()).match(/NaN|Infinity|undefined/)
+        if (titles === 1 && !broken) count++
+        else console.log('     ', path, titles, 'titles', broken?.[0] ?? '')
+        await page.context().close()
+      }
+    }))
+    check(`all ${pages.length} pages open directly`, count === pages.length, String(count))
+  },
+  async 'blocked features'() {
+    const noWorker = await open('app/', { prepare: (p) => p.addInitScript(() => { window.Worker = function () { throw new Error('blocked') } }) })
+    const before = await revenue(noWorker)
+    await noWorker.getByRole('button', { name: /^Shops:/ }).click()
+    await noWorker.getByRole('checkbox', { name: 'Old Mill' }).check()
+    check('filters work without workers', await noWorker.waitForFunction((was) => { const now = document.querySelector('[aria-label="Key figures"] .sr-only')?.textContent; return now && now !== was }, before).then(() => true, () => false))
+    const deadWorker = await open('app/?days=30', { quiet: true, prepare: (p) => p.route(/worker-.*\.js/, (r) => r.abort()) })
+    check('figures load when the worker file fails', await deadWorker.waitForFunction((was) => { const now = document.querySelector('[aria-label="Key figures"] .sr-only')?.textContent; return now && now !== was }, before).then(() => true, () => false))
+    const noStorage = await open('app/', { prepare: (p) => p.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked') } }) }) })
+    await noStorage.getByRole('button', { name: 'Use dark theme' }).last().click()
+    check('theme works without storage', await noStorage.evaluate(() => document.documentElement.dataset.theme === 'dark'))
+    const noReader = await open('app/your-data/', { quiet: true, prepare: (p) => p.route(/worker-.*\.js/, (r) => r.abort()) })
+    for (const time of ['first', 'second']) {
+      await noReader.locator('input[type=file]').setInputFiles({ name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from('Date,Amount\n2026-01-01,5\n') })
+      await noReader.waitForTimeout(700)
+      check(`a stopped file reader is explained, ${time} try`, await noReader.getByText('The file reader stopped').first().isVisible())
+    }
+    const noCharts = await open('app/', { quiet: true, prepare: (p) => p.route(/engine-.*\.js/, (r) => r.abort()) })
+    await noCharts.getByText('The chart could not be loaded').first().waitFor().catch(() => {})
+    check('a missing chart file is explained', await noCharts.getByText('The chart could not be loaded').first().isVisible())
+    const noPage = await open('', { quiet: true, prepare: (p) => p.route(/Dashboard-.*\.js/, (r) => r.abort()) })
+    await noPage.getByRole('link', { name: 'Open dashboard' }).first().click()
+    check('a missing page file offers a reload', await noPage.getByRole('button', { name: 'Reload the page' }).waitFor().then(() => true, () => false))
+    const plain = await open('app/', { javaScriptEnabled: false })
+    check('figures and findings show without JavaScript', await plain.getByText('Worth knowing').isVisible() && await plain.getByText('$582,882').first().isVisible())
+    const no3d = await open('', { prepare: (p) => p.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return String(t).startsWith('webgl') ? null : get.call(this, t, ...a) } }) })
+    await no3d.waitForTimeout(1000)
+    check('without WebGL the still picture stays', await no3d.evaluate(() => { const i = document.querySelector('picture img'); return i.naturalWidth > 0 && getComputedStyle(i).opacity === '1' }))
+  },
+  async 'slow connection'() {
+    for (const path of ['', 'app/', 'app/?days=30', 'app/locations/old-mill/']) {
+      // Notes every moment at which the finished page is taken off the screen.
+      const page = await open(path, { prepare: async (p) => {
+        await p.route(/\.js$/, async (r) => { await new Promise((done) => setTimeout(done, 700)); await r.continue() })
+        await p.addInitScript(() => {
+          window.gone = 0
+          document.addEventListener('DOMContentLoaded', () => { new MutationObserver(() => { if (!document.querySelector('h1')) window.gone++ }).observe(document.body, { childList: true, subtree: true }) })
+        })
+      } })
+      await page.waitForTimeout(2500)
+      check(`/${path} stays on screen while scripts load`, await page.evaluate(() => window.gone === 0 && document.querySelectorAll('h1').length === 1))
+    }
+  },
+  async devices() {
+    const names = engine === 'webkit' ? ['iPhone SE', 'iPhone 14', 'iPhone 14 landscape', 'iPad Pro 11'] : engine === 'chrome' ? ['Pixel 7', 'Galaxy S9+', 'Pixel 7 landscape', 'Galaxy Tab S4'] : []
+    for (const name of names) {
+      const device = { ...devices[name], defaultBrowserType: undefined }
+      for (const path of ['', 'app/', 'app/locations/old-mill/', 'app/your-data/']) {
+        const page = await open(path, device)
+        await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += innerHeight * 0.7) { scrollTo({ top: y, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 60)) } })
+        await page.waitForTimeout(500)
+        const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+        // Charts that were scrolled past quickly load once the page stops at them.
+        for (let i = 0; i < 10 && await page.locator('.waiting').count(); i++) {
+          await page.evaluate(() => document.querySelector('.waiting')?.scrollIntoView({ block: 'center', behavior: 'instant' }))
+          await page.waitForTimeout(800)
+        }
+        const waiting = await page.locator('.waiting').count()
+        check(`${name} /${path}`, wide <= 0 && !waiting, `${wide}px too wide, ${waiting} charts waiting`)
+        await page.context().close()
+      }
+    }
+  },
+})
 for (const theme of ['light', 'dark']) {
   journeys[`accessibility ${theme}`] = async () => {
     for (const path of ['', 'app/', 'app/locations/', 'app/locations/old-mill/', 'app/products/latte/', 'app/your-data/']) {
@@ -173,7 +258,10 @@ for (const theme of ['light', 'dark']) {
   }
 }
 const only = process.argv.slice(2)
-await Promise.all(Object.entries(journeys).filter(([name]) => !only.length || only.includes(name)).map(async ([name, run]) => { try { await run() } catch (e) { check(`journey "${name}"`, false, e.message.slice(0, 500)) } }))
+const queue = Object.entries(journeys).filter(([name]) => !only.length || only.includes(name))
+await Promise.all(Array.from({ length: Number(process.env.PARALLEL ?? 5) }, async () => {
+  for (let next = queue.shift(); next; next = queue.shift()) { const [name, run] = next; try { await run() } catch (e) { check(`journey "${name}"`, false, e.message.slice(0, 500)) } }
+}))
 await browser.close()
 site.close()
 const failed = results.filter((r) => !r).length
