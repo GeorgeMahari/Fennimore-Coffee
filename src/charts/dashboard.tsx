@@ -4,7 +4,7 @@ import { categories, colors, products, shops } from '../content'
 import { HOURS, OPEN, toIso, weekdays } from '../data/calendar'
 import { ordersPerHour, type View } from '../data/query'
 import { writeFilter } from '../lib/filters'
-import { count, dateLong, dateShort, decimal, demoMonth, hour, hours, list, money, moneyShort, percent, percentFine, range } from '../lib/format'
+import { changeSize, count, dateLong, dateShort, decimal, demoMonth, hour, hours, list, money, moneyShort, percent, range } from '../lib/format'
 import { navigate, usePlace } from '../lib/router'
 import { Chart, type Look } from './Chart'
 import { axisText, frame, pointer, quietAxis, ramp, shopColor, tip, tooltip, valueAxis, valueLabel } from './style'
@@ -15,7 +15,7 @@ export function caption({ filter }: View) {
   const what = filter.product ? products.find((p) => p.id === filter.product)!.name : filter.categories.length ? list(categories.filter((c) => filter.categories.includes(c.id)).map((c) => c.name)) : 'All categories'
   return `${range(filter.from, filter.to)}. ${filter.shops.length ? list(shops.filter((s) => filter.shops.includes(s.id)).map((s) => s.name)) : 'All shops'}. ${what}.`
 }
-const signed = (now: number, before: number | null) => (before ? `${now >= before ? '+' : '-'}${percentFine(Math.abs(now / before - 1))}` : 'n/a')
+const signed = (now: number, before: number | null) => (before ? `${now >= before ? '+' : '-'}${changeSize(now / before - 1)}` : 'n/a')
 const shopName = (id: string) => shops.find((s) => s.id === id)?.name ?? id
 const productName = (id: string) => products.find((p) => p.id === id)?.name ?? id
 
@@ -74,9 +74,10 @@ export function RevenueChart({ view, stale, className }: Props) {
   const active = zoom?.view === view && (zoom.a > 0 || zoom.b < points.days.length - 1) ? zoom : null
   const a = active ? points.days[active.a]! : from
   const b = active ? Math.min(to, points.days[active.b]! + step - 1) : to
+  const legend = byShop ? points.shops.map((s) => ({ name: shopName(s.id), color: `var(--c-${s.id})` })) : [{ name: 'This period', color: 'var(--c-action)' }, ...(points.before ? [{ name: 'Period before', color: 'var(--c-muted)' }] : [])]
   const best = points.total.indexOf(Math.max(...points.total))
   return (
-    <Chart fill className={className} title="Revenue over time" caption={caption(view)} stale={stale} height={360} option={option}
+    <Chart fill className={className} title="Revenue over time" legend={legend} caption={caption(view)} stale={stale} height={360} option={option}
       note={step === 7 ? 'Average per day, week by week' : 'Per day'}
       summary={`Line chart of revenue. ${money(view.revenue.value)} in total. The highest point is ${label(best)} with ${money(points.total[best]!)}.`}
       table={{ head: [step === 7 ? 'Week from' : 'Day', 'Revenue', ...(points.before ? ['Period before'] : []), ...(several ? points.shops.map((s) => shopName(s.id)) : [])], rows: points.days.map((d, i) => [dateShort(toIso(d)), money(points.total[i]!), ...(points.before ? [money(points.before[i]!)] : []), ...(several ? points.shops.map((s) => money(s.values[i]!)) : [])]) }}
@@ -84,7 +85,7 @@ export function RevenueChart({ view, stale, className }: Props) {
       controls={
         <div className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2">
           {several && <Segments label="Show revenue" value={mode} onChange={setMode} options={[{ id: 'total', name: 'Total' }, { id: 'shops', name: 'By shop' }]} />}
-          <Key items={byShop ? points.shops.map((s) => ({ name: shopName(s.id), color: `var(--c-${s.id})` })) : [{ name: 'This period', color: 'var(--c-action)' }, ...(points.before ? [{ name: 'Period before', color: 'var(--c-muted)' }] : [])]} />
+          <Key items={legend} />
           {active && <button type="button" className="btn btn-quiet ml-auto" onClick={() => { navigate(path, writeFilter({ ...view.filter, ...(path === '/app/' ? {} : { shops: [], categories: [] }), from: a, to: b })) }}>Use {dateShort(toIso(a))} to {dateShort(toIso(b))} everywhere</button>}
         </div>
       } />

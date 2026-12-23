@@ -16,6 +16,8 @@ interface Props {
   note?: ReactNode
   /** What the chart says, for people who can't see it. */
   summary: string
+  /** Names the colours on the exported picture. The page shows its own legend. */
+  legend?: { name: string; color: string }[]
   /** Period and filters, printed on the exported picture. */
   caption: string
   height: number
@@ -37,7 +39,7 @@ export const Waiting = ({ height }: { height: number }) => (
   </div>
 )
 
-export function Chart({ title, note, summary, caption, height, fill = false, option, table, stale = false, controls, onPick, onZoom, className = '' }: Props) {
+export function Chart({ title, note, summary, legend, caption, height, fill = false, option, table, stale = false, controls, onPick, onZoom, className = '' }: Props) {
   const theme = useTheme()
   const box = useRef<HTMLDivElement>(null)
   const chart = useRef<EChartsType | null>(null)
@@ -90,7 +92,7 @@ export function Chart({ title, note, summary, caption, height, fill = false, opt
     if (!chart.current) { toast('The chart is still loading. Try again in a moment.', 'bad'); return }
     try {
       const { toPng } = await import('./engine')
-      download(`${fileName(title)}.png`, await toPng(chart.current, title, caption, theme))
+      download(`${fileName(title)}.png`, await toPng(chart.current, title, caption, legend ?? [], theme))
       toast('Chart saved as PNG')
     } catch { toast('The picture could not be saved.', 'bad') }
   }

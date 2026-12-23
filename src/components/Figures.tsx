@@ -1,5 +1,5 @@
 import type { Measure, View } from '../data/query'
-import { cents, count, money, percent, percentFine } from '../lib/format'
+import { cents, changeSize, count, money, percent } from '../lib/format'
 import { Count } from './Count'
 import { Icon } from './Icon'
 
@@ -21,10 +21,10 @@ export function Change({ measure, days, points }: { measure: Pick<Measure, 'valu
   if (measure.previous === null) return <p className="text-sm text-soft">No earlier data to compare</p>
   const move = points ? measure.value - measure.previous : measure.previous ? measure.value / measure.previous - 1 : 0
   const flat = Math.abs(move) < (points ? 0.005 : 0.0005)
-  const amount = points ? `${(Math.abs(move) * 100).toFixed(1)} pts` : percentFine(Math.abs(move))
+  const amount = points ? `${(Math.abs(move) * 100).toFixed(1)} pts` : changeSize(move)
   return (
     <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-soft">
-      <span className={`inline-flex items-center gap-0.5 font-semibold ${flat ? 'text-soft' : move > 0 ? 'text-good' : 'text-bad'}`}><Icon name={flat ? 'flat' : move > 0 ? 'up' : 'fall'} size={15} />{flat ? 'About the same' : `${move > 0 ? 'Up' : 'Down'} ${amount}`}</span>
+      <span className={`inline-flex items-center gap-0.5 font-semibold whitespace-nowrap ${flat ? 'text-soft' : move > 0 ? 'text-good' : 'text-bad'}`}><Icon name={flat ? 'flat' : move > 0 ? 'up' : 'fall'} size={15} />{flat ? 'About the same' : `${move > 0 ? 'Up' : 'Down'} ${amount}`}</span>
       <span>{flat ? 'as' : 'on'} {before}</span>
     </p>
   )

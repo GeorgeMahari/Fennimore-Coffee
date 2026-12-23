@@ -32,6 +32,7 @@
 ## Technical choices
 - **ECharts, not Recharts:** zoom, heatmap and PNG export are built in, and it handles more points. It is heavier, so I import only the parts used and load it after the page shell.
 - **Real URLs, prerendered:** every location and product page is its own HTML file, so shared links work on GitHub Pages. Filters live in the query string.
+- **3D:** plain Three.js without React Three Fiber. The live scene and the script that renders the still share one model, and the download is smaller.
 - **XLSX:** a small read-only parser, loaded only when a file is dropped. I avoid the `xlsx` npm package because it is outdated and has known security issues.
 - `src/content.ts` holds brand, colours, texts, shop and product names, currency and contact.
 

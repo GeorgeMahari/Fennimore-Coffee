@@ -32,6 +32,9 @@ export const monthName = day('month', { month: 'short', year: 'numeric' })
 export const demoMonth = (m: number) => monthName(new Date(Date.UTC(2025, 11 + m, 1)).toISOString())
 export const range = (from: number, to: number) => `${date(toIso(from))} to ${date(toIso(to))}`
 
+/** A change such as 0.07 as "7.0%". From ten times up a multiple reads better than thousands of percent. */
+export const changeSize = (move: number) => (move >= 9 ? `${count(move + 1)}x` : percentFine(Math.abs(move)))
+
 /** Hour of the day, 0 to 24. */
 export const hour = (h: number) => `${h % 12 || 12}${h % 24 < 12 ? 'am' : 'pm'}`
 export const hours = (from: number, to: number) => (from < 12 === to < 12 ? `${from % 12 || 12} to ${hour(to)}` : `${hour(from)} to ${hour(to)}`)

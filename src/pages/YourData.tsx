@@ -50,7 +50,7 @@ function Drop({ onFile, onSample, problem }: { onFile: (f: File) => void; onSamp
         className={`relative grid min-h-96 place-content-center justify-items-center gap-3 rounded-panel border-2 border-dashed px-6 py-12 text-center transition-colors duration-150 ${over ? 'border-action bg-wash' : 'border-edge bg-panel'}`}>
         <span aria-hidden="true" className={`flex h-14 items-end gap-1 transition-transform duration-200 ease-out ${over ? '-translate-y-1.5 scale-110' : ''}`}>{[14, 30, 46, 56, 38, 24, 16].map((h, i) => <span key={i} className={`w-2.5 rounded-t-[3px] transition-colors ${over ? 'bg-action' : 'bg-muted'}`} style={{ height: h }} />)}</span>
         <h2 id="drop" className="mt-2 text-2xl">{over ? 'Let go to read it' : 'Drop a CSV or Excel file here'}</h2>
-        <p className="max-w-[44ch] text-soft">Sales, bookings, invoices, anything with a date and an amount. Up to 10 MB.</p>
+        <p className="max-w-[44ch] text-soft">Sales, bookings, invoices, anything with a date and an amount. Up to 10{'\u00a0'}MB.</p>
         <button type="button" className="btn btn-main mt-2" onClick={() => input.current?.click()}>Choose a file</button>
         <input ref={input} type="file" accept=".csv,.tsv,.txt,.xlsx,.xls" className="sr-only" tabIndex={-1} aria-label="Choose a CSV or Excel file" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onFile(f) }} />
         <p className="mt-2 flex items-center gap-2 text-sm font-medium"><Icon name="lock" size={17} className="text-action" />{app.privacy}</p>
@@ -60,8 +60,8 @@ function Drop({ onFile, onSample, problem }: { onFile: (f: File) => void; onSamp
         <h2 id="sample" className="text-xl">No file at hand?</h2>
         <p className="mt-1 text-soft">Use this one: five months at a bicycle shop, exported by someone in a hurry.</p>
         <pre aria-label="First lines of the sample file" className="mt-4 overflow-hidden rounded-control bg-sunk p-3 font-sans text-sm leading-relaxed text-soft">{messySample().split('\r\n').slice(3, 9).map((l) => l.replaceAll(';', '; ')).join('\n')}</pre>
-        <p className="mt-4 text-soft">It mixes three date formats, euro signs, decimal commas and stray notes.</p>
-        <button type="button" className="btn btn-quiet mt-auto max-lg:mt-5" onClick={onSample}>Try the messy sample file</button>
+        <p className="mt-4 mb-5 text-soft">It mixes three date formats, euro signs, decimal commas and stray notes.</p>
+        <button type="button" className="btn btn-quiet mt-5 lg:mt-auto" onClick={onSample}>Try the messy sample file</button>
       </section>
     </div>
   )

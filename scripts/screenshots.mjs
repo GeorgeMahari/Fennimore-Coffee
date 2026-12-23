@@ -39,7 +39,7 @@ const shoot = async ({ path, width, theme }) => {
   await page.screenshot({ path: `${out}/${id}-full.png`, fullPage: true })
   await context.close()
 }
-await Promise.all(Array.from({ length: 5 }, async () => { for (let job = jobs.shift(); job; job = jobs.shift()) await shoot(job) }))
+await Promise.all(Array.from({ length: 8 }, async () => { for (let job = jobs.shift(); job; job = jobs.shift()) await shoot(job) }))
 await browser.close()
 site.close()
 console.log(failed ? 'Problems found' : 'No overflow, no page errors')

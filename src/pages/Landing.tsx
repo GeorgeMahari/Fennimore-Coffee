@@ -79,7 +79,7 @@ export default function Landing() {
         <div className="flex items-center gap-2"><ThemeButton /><a href={contact.href} className="btn btn-quiet max-sm:hidden">{contact.label}</a></div>
       </header>
       <main id="main">
-        <section aria-labelledby="hero" className="mx-auto grid max-w-[1360px] items-center gap-x-6 gap-y-6 pb-16 lg:min-h-[min(46rem,calc(100dvh-5.5rem))] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:px-8 lg:pt-6 lg:pb-14">
+        <section aria-labelledby="hero" className="mx-auto grid max-w-[1360px] items-center gap-x-6 gap-y-6 pb-16 md:px-4 lg:min-h-[min(46rem,calc(100dvh-5.5rem))] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:px-8 lg:pt-6 lg:pb-14">
           <div className="px-4 pt-8 lg:px-0 lg:pt-0">
             <h1 id="hero" tabIndex={-1} className="text-[2.625rem] leading-[1.02] font-bold tracking-tight outline-none sm:text-6xl xl:text-[4.25rem]">{landing.headline}</h1>
             <p className="mt-5 max-w-[52ch] text-lg text-soft">{landing.intro}</p>

@@ -26,9 +26,9 @@ export function ShopPage({ shop, filter: base }: { shop: Shop; filter: Filter })
       <PageHead above={<Crumbs to="/app/locations/" name="All shops" filter={base} />} title={shop.name} lead={shop.note} filter={filter} filters={<Filters filter={{ ...base, shops: [] }} hide={['shops']} />} />
       {!view ? <Loading /> : !view.orders.value ? <Empty /> : (
         <div className="grid gap-4 xl:grid-cols-12">
-          <div className="xl:col-span-12"><Figures view={view} stale={stale} /></div>
+          <div className="max-xl:-order-2 xl:col-span-12"><Figures view={view} stale={stale} /></div>
           <div className="grid min-w-0 grid-rows-[1fr_auto] gap-4 xl:col-span-8"><RevenueChart className="h-full" view={view} stale={stale} /><Beat view={view} stale={stale} /></div>
-          <div className="xl:col-span-4"><Insights view={view} stale={stale} limit={3} /></div>
+          <div className="max-xl:-order-1 xl:col-span-4"><Insights view={view} stale={stale} limit={3} /></div>
           <div className="xl:col-span-5"><ProductsChart className="h-full" view={view} stale={stale} /></div>
           <div className="xl:col-span-7"><HoursChart className="h-full" view={view} stale={stale} /></div>
           <div className="xl:col-span-12"><CohortChart view={view} stale={stale} /></div>
@@ -47,9 +47,9 @@ export function ProductPage({ product, filter: base }: { product: Product; filte
       <PageHead above={<Crumbs to="/app/products/" name="All products" filter={base} />} title={product.name} lead={`${category.name}, ${cents(product.price)}.${product.season ? ` Sells best in ${product.season}.` : ''}`} filter={filter} filters={<Filters filter={{ ...base, categories: [] }} hide={['categories']} />} />
       {!view ? <Loading /> : !view.orders.value ? <Empty /> : (
         <div className="grid gap-4 xl:grid-cols-12">
-          <div className="xl:col-span-12"><Figures view={view} stale={stale} product /></div>
+          <div className="max-xl:-order-2 xl:col-span-12"><Figures view={view} stale={stale} product /></div>
           <div className="xl:col-span-8"><RevenueChart className="h-full" view={view} stale={stale} /></div>
-          <section aria-labelledby="together" className="panel p-4 md:p-5 xl:col-span-4">
+          <section aria-labelledby="together" className="panel p-4 max-xl:-order-1 md:p-5 xl:col-span-4">
             <h2 id="together" className="text-xl">Bought together</h2>
             <p className="text-sm text-soft">Share of orders with {product.name.toLowerCase()} that also include</p>
             <ul data-live data-stale={stale} className="mt-4 grid gap-4">

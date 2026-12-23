@@ -7,7 +7,7 @@
 - **Type:** Bricolage Grotesque for headlines and big numbers, Hanken Grotesk for everything else, with equal-width digits in tables. Self-hosted.
 - **Spacing:** 4px base (4, 8, 12, 16, 24, 32, 48, 72). Corners 6px on controls, 10px on panels.
 - **Motion:** charts move from old to new values in 400ms, KPIs count up once, and filters respond within 100ms. Reduced motion switches instantly.
-- **3D, landing only:** 12 months × 4 shops as bars that rise once and tilt with the cursor, built from the real demo data. A matching still image covers phones at first load, weak devices and reduced motion.
+- **3D, landing only:** 12 months × 4 shops as bars that carry one beat through the year every few seconds and tilt with the cursor, built from the real demo data. A matching still image covers phones at first load, weak devices and reduced motion.
 
 ## Charts
 - One axis per chart. Lines 2px, bars at most 24px thick with a rounded data end, solid hairline gridlines.
