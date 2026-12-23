@@ -1,25 +1,40 @@
 import { useEffect, useRef, useState } from 'react'
 import type { LandingFigures } from './landing.ts'
 import type { Filter, View } from './query.ts'
-import type { Request } from './worker.ts'
+import type { Request } from './answer.ts'
 
 /** Results by question. The build fills in the answer for each page's default view. */
 const known = new Map<string, unknown>()
 export const remember = (key: string, value: unknown) => { known.set(key, value) }
 export const keyOf = (r: Request) => JSON.stringify(r)
 
-let worker: Worker | undefined
+let worker: Worker | null | undefined
 let next = 0
-const open = new Map<number, (value: unknown) => void>()
+const open = new Map<number, { request: Request; resolve: (value: unknown) => void }>()
+
+const answerHere = async (request: Request) => (await import('./answer.ts')).answer(request)
+
+/** Without a working worker the figures are computed on the page itself: slower, but correct. */
+function giveUpOnWorker() {
+  worker?.terminate()
+  worker = null
+  open.forEach(({ request, resolve }) => { void answerHere(request).then(resolve) })
+  open.clear()
+}
+function start() {
+  try {
+    worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+    worker.onmessage = ({ data }: MessageEvent<{ id: number; result: unknown }>) => { open.get(data.id)?.resolve(data.result); open.delete(data.id) }
+    worker.onerror = giveUpOnWorker
+  } catch { worker = null }
+}
 
 function ask<T>(request: Request): Promise<T> {
-  if (!worker) {
-    worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
-    worker.onmessage = ({ data }: MessageEvent<{ id: number; result: unknown }>) => { open.get(data.id)?.(data.result); open.delete(data.id) }
-  }
+  if (worker === undefined) start()
+  if (!worker) return answerHere(request) as Promise<T>
   const id = next++
   return new Promise((resolve) => {
-    open.set(id, resolve as (value: unknown) => void)
+    open.set(id, { request, resolve: resolve as (value: unknown) => void })
     worker?.postMessage({ id, request })
   })
 }
