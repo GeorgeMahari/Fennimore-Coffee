@@ -43,7 +43,7 @@ npm run dev
 | `npm run qa:shots` | Screenshots at 360, 768, 1280 and 1920 px in both themes |
 | `npm run qa:lighthouse` | Lighthouse, mobile |
 
-The QA commands use an installed Google Chrome.
+The QA commands use an installed Google Chrome. For other engines run `npx playwright install firefox webkit`, then set `BROWSER=firefox` or `BROWSER=webkit` before `npm run qa:flow`.
 
 ## Rebrand it
 
