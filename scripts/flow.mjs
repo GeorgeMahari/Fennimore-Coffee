@@ -44,7 +44,7 @@ const journeys = {
     check('full year says there is nothing to compare with', (await page.getByText('No earlier data to compare').count()) === 4)
     const year = await revenue(page)
     await page.getByRole('button', { name: 'Copy link' }).click()
-    check('copying a link is confirmed', await page.getByText(/Link copied|Copying is blocked/).first().isVisible())
+    check('copying a link is confirmed', await page.getByText(/Link copied|Copying is blocked/).first().waitFor().then(() => true, () => false))
     const link = chrome ? await page.evaluate(() => navigator.clipboard.readText()) : page.url()
     const other = await open(link.slice(site.url.length))
     await other.waitForFunction((want) => document.querySelector('[aria-label="Key figures"] .sr-only')?.textContent === want, year, { timeout: 5000 }).catch(() => {})
