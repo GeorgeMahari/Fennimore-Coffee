@@ -1,11 +1,11 @@
 import { BarChart, HeatmapChart, LineChart } from 'echarts/charts'
 import { DataZoomInsideComponent, DataZoomSliderComponent, GridComponent, TooltipComponent, VisualMapContinuousComponent } from 'echarts/components'
-import { init, use, type EChartsType } from 'echarts/core'
+import { init, use as register, type EChartsType } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { colors } from '../content'
 import type { Theme } from '../lib/prefs'
 
-use([BarChart, HeatmapChart, LineChart, GridComponent, TooltipComponent, VisualMapContinuousComponent, DataZoomInsideComponent, DataZoomSliderComponent, CanvasRenderer])
+register([BarChart, HeatmapChart, LineChart, GridComponent, TooltipComponent, VisualMapContinuousComponent, DataZoomInsideComponent, DataZoomSliderComponent, CanvasRenderer])
 
 export type { EChartsType }
 export const create = (el: HTMLElement) => init(el, null, { renderer: 'canvas' })

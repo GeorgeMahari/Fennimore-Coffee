@@ -62,7 +62,7 @@ const slippingShop: Rule = (view) => {
   if (!worst || worst.move > -0.05) return null
   const grew = moves.filter((s) => s.move > 0).length
   const context = moves.length === 1 ? 'Compare it with the other shops to see whether it is local or seasonal.'
-    : grew ? `${grew === 1 ? 'Another shop' : `${grew} other shops`} grew in the same weeks, so look at this shop before blaming the season.`
+    : grew ? `${grew === 1 ? 'Another shop' : `${['', '', 'Two', 'Three'][grew] ?? grew} other shops`} grew in the same weeks, so look at this shop before blaming the season.`
       : 'The other shops fell too, so the season may explain part of it.'
   return {
     id: 'slipping-shop', tone: 'watch', score: 6 + Math.min(3, -worst.move * 20),
@@ -97,8 +97,8 @@ const risingProduct: Rule = (view) => {
   if (!product) return null
   return {
     id: 'rising-product', tone: 'good', score: 4 + Math.min(3, (best.gain / best.before) * 2),
-    title: `${product.name} added the most revenue`,
-    detail: `It brought in ${money(best.gain)} more than in the period before.${product.season ? ' It is a seasonal item, so plan stock for the end of its season.' : ' Keep it easy to find on the menu.'}`,
+    title: product.season ? `${product.name} is carrying the season` : `${product.name} added the most revenue`,
+    detail: `It brought in ${money(best.gain)} more than in the period before${product.season ? ', when it was out of season. Plan stock and a follow-up for when demand drops again.' : '. Keep it easy to find on the menu.'}`,
     evidence: `${money(best.revenue)} now, ${money(best.before)} before`,
     link: { label: `Open ${product.name}`, to: `/app/products/${best.id}/` },
   }

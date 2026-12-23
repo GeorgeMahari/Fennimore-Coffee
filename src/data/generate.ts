@@ -37,10 +37,10 @@ const curve: Record<Rhythm, { week: number[]; weekend: number[] }> = {
   waterfront: { week: [0, 4, 8, 10, 11, 11, 13, 13, 10, 8, 6, 4, 2, 0], weekend: [0, 2, 6, 12, 20, 19, 12, 10, 8, 6, 3, 2, 0, 0] },
 }
 const weekShape: Record<Rhythm, number[]> = {
-  commuter: [1.05, 1.1, 1.1, 1.08, 0.98, 0.55, 0.42],
-  neighbourhood: [0.86, 0.88, 0.92, 0.95, 1.08, 1.38, 1.24],
-  campus: [1.06, 1.1, 1.1, 1.06, 0.92, 0.62, 0.55],
-  waterfront: [0.78, 0.8, 0.86, 0.92, 1.12, 1.62, 1.44],
+  commuter: [1.04, 1.09, 1.1, 1.08, 1.02, 0.7, 0.52],
+  neighbourhood: [0.82, 0.84, 0.9, 0.95, 1.12, 1.62, 1.4],
+  campus: [1.02, 1.08, 1.1, 1.06, 1, 0.8, 0.64],
+  waterfront: [0.74, 0.77, 0.84, 0.92, 1.18, 1.95, 1.66],
 }
 // December to November.
 const yearShape: Record<Rhythm, number[]> = {
@@ -56,7 +56,7 @@ const rota: Record<Rhythm, { week: number[]; weekend: number[] }> = {
   commuter: { week: [2, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1], weekend: [1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 0] },
   neighbourhood: { week: [0, 1, 1, 2, 2, 1, 2, 2, 2, 2, 1, 1, 1, 0], weekend: [0, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0] },
   campus: { week: [0, 1, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 0], weekend: [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0] },
-  waterfront: { week: [0, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 0], weekend: [0, 1, 1, 2, 2, 2, 2, 2, 2, 2, 1, 1, 0, 0] },
+  waterfront: { week: [0, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 0], weekend: [0, 1, 2, 3, 3, 3, 3, 3, 2, 2, 1, 1, 0, 0] },
 }
 export const baristas = (shop: number, dayOfWeek: number, hour: number) => {
   const plan = rota[shops[shop]!.rhythm]
@@ -113,13 +113,16 @@ export function generate(seed = 20251201): Dataset {
 
   const promos = promotions.map((p) => ({ ...p, a: toDay(p.from), b: toDay(p.to) }))
 
+  // Weather and events: a slow drift around normal, so good and bad weeks come in runs.
+  let mood = 0
   for (let d = 0; d < DAYS; d++) {
+    mood = mood * 0.86 + (rand() - 0.5) * 0.11
     const dow = weekday(d)
     const inMonth = month(d)
     const running = promos.filter((p) => d >= p.a && d <= p.b)
     const tables = Array.from({ length: HOURS }, (_, h) => cumulative(products.map((p) => appeal(p, h, inMonth) * (running.find((r) => r.category === p.category)?.lift ?? 1))))
     const paid = products.map((p) => Math.round(p.price * 100 * (1 - (running.find((r) => r.category === p.category)?.discount ?? 0))))
-    const weather = 0.94 + rand() * 0.12
+    const weather = 1 + mood + (rand() - 0.5) * 0.09
 
     shops.forEach((s, si) => {
       const demand = s.ordersPerDay * weekShape[s.rhythm][dow]! * yearShape[s.rhythm][inMonth]! * (1 + s.drift * (d / DAYS)) * (running.length ? 1.05 : 1) * (holidays.has(d) ? 0.18 : 1)

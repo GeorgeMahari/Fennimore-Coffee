@@ -29,8 +29,8 @@ export function Overview({ filter }: { filter: Filter }) {
       {!view ? <Loading /> : !view.orders.value ? <Empty /> : (
         <div className="grid gap-4 xl:grid-cols-12">
           <div className="xl:col-span-12"><Figures view={view} stale={stale} /></div>
-          <div className="grid content-start gap-4 max-xl:contents xl:col-span-8">
-            <div className="max-xl:order-2"><RevenueChart view={view} stale={stale} /></div>
+          <div className="grid grid-rows-[1fr_auto_auto] gap-4 max-xl:contents xl:col-span-8">
+            <div className="max-xl:order-2"><RevenueChart className="h-full" view={view} stale={stale} /></div>
             <div className="max-xl:order-3"><Beat view={view} stale={stale} /></div>
             <div className="max-xl:order-3"><ShopsChart view={view} stale={stale} /></div>
           </div>

@@ -40,10 +40,14 @@ describe('queries', () => {
       expect(sum(v.daily.flat())).toBeCloseTo(v.revenue.value, 0)
       expect(sum(v.shops.map((s) => s.revenue))).toBeCloseTo(v.revenue.value, 2)
       expect(sum(v.products.map((p) => p.revenue))).toBeCloseTo(v.revenue.value, 2)
-      expect(sum(v.revenue.trend)).toBeCloseTo(v.revenue.value, 2)
       expect(sum(v.heat.flat(2))).toBe(v.orders.value)
       expect(sum(exportRows(data, f).map((r) => Number(r[5])))).toBeCloseTo(v.revenue.value, 2)
     }
+  })
+  it('draw trends from whole weeks', () => {
+    const v = computeView(data, filter())
+    expect(v.revenue.trend).toHaveLength(12)
+    expect(sum(v.revenue.trend)).toBeCloseTo(computeView(data, filter({ from: LAST - 83 })).revenue.value, 2)
   })
   it('add up when a period is split', () => {
     const parts = [filter({ from: 100, to: 149 }), filter({ from: 150, to: 199 })].map((f) => computeView(data, f).revenue.value)

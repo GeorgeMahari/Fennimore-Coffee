@@ -45,7 +45,6 @@ export interface View {
   together: { id: string; share: number }[]
 }
 
-const TREND = 12
 const grid = <T,>(n: number, make: (i: number) => T) => Array.from({ length: n }, (_, i) => make(i))
 
 /** Every figure on a page comes from this one pass, so they always agree. */
@@ -58,8 +57,10 @@ export function computeView(data: Dataset, filter: Filter): View {
   const productOn = products.map((p) => (filter.product ? p.id === filter.product : !filter.categories.length || filter.categories.includes(p.category)))
   const isFood = products.map((p) => p.category === 'bakery' || p.category === 'lunch')
 
-  const slot = (d: number) => Math.min(TREND - 1, Math.floor(((d - from) * TREND) / days))
-  const slots = Math.min(TREND, days)
+  // Trend points cover single days, or whole weeks so that weekends never make a trend jump. They end on the last day.
+  const size = days <= 31 ? 1 : 7 * Math.ceil(days / 91)
+  const TREND = Math.floor(days / size)
+  const slot = (d: number) => TREND - 1 - Math.floor((to - d) / size)
   const daily = shops.map(() => new Array<number>(days).fill(0))
   const dailyBefore = new Array<number>(days).fill(0)
   const now = { cents: 0, orders: 0, units: 0 }
@@ -108,13 +109,13 @@ export function computeView(data: Dataset, filter: Filter): View {
     if (d >= from) {
       now.cents += sum; now.orders++; now.units += units
       const t = slot(d)
-      trend.cents[t]! += sum; trend.orders[t]! += 1; trend.units[t]! += units
+      if (t >= 0) { trend.cents[t]! += sum; trend.orders[t]! += 1; trend.units[t]! += units; if (who) slotVisits[who * TREND + t]! += 1 }
       daily[s]![d - from]! += sum / 100
       byShop[s]!.cents += sum; byShop[s]!.orders++
       const h = data.hour[o]!
       heat[s]![weekday(d)]![h]! += 1
       hours[h]! += sum / 100 / days
-      if (who) { visits[who]! += 1; slotVisits[who * TREND + t]! += 1 }
+      if (who) visits[who]! += 1
       if (food) { basket.food++; basket.foodCents += sum } else { basket.drink++; basket.drinkCents += sum }
       if (filter.product) {
         const seen = new Set<number>()
@@ -136,7 +137,6 @@ export function computeView(data: Dataset, filter: Filter): View {
     return any ? again / any : 0
   }
   const prev = (n: number) => (hasPrevious ? n : null)
-  const used = (list: number[]) => list.slice(0, slots)
 
   const lastFull = isMonthEnd(to) ? month(to) : month(to) - 1
   const cohorts = grid(lastFull + 1, (m) => ({ month: m, size: 0, kept: [] as (number | null)[] }))
@@ -157,11 +157,11 @@ export function computeView(data: Dataset, filter: Filter): View {
   return {
     filter,
     previous: hasPrevious ? { from: prevFrom, to: from - 1 } : null,
-    revenue: { value: now.cents / 100, previous: prev(before.cents / 100), trend: used(trend.cents).map((c) => c / 100) },
-    orders: { value: now.orders, previous: prev(before.orders), trend: used(trend.orders) },
-    ticket: { value: now.orders ? now.cents / 100 / now.orders : 0, previous: before.orders ? prev(before.cents / 100 / before.orders) : null, trend: used(trend.cents).map((c, i) => (trend.orders[i] ? c / 100 / trend.orders[i]! : 0)) },
-    returning: { value: returnRate(visits), previous: prev(returnRate(visitsBefore)), trend: grid(slots, (i) => returnRate(slotVisits, i, TREND)) },
-    units: { value: now.units, previous: prev(before.units), trend: used(trend.units) },
+    revenue: { value: now.cents / 100, previous: prev(before.cents / 100), trend: trend.cents.map((c) => c / 100) },
+    orders: { value: now.orders, previous: prev(before.orders), trend: trend.orders },
+    ticket: { value: now.orders ? now.cents / 100 / now.orders : 0, previous: before.orders ? prev(before.cents / 100 / before.orders) : null, trend: trend.cents.map((c, i) => (trend.orders[i] ? c / 100 / trend.orders[i]! : 0)) },
+    returning: { value: returnRate(visits), previous: prev(returnRate(visitsBefore)), trend: grid(TREND, (i) => returnRate(slotVisits, i, TREND)) },
+    units: { value: now.units, previous: prev(before.units), trend: trend.units },
     daily: daily.map((list) => list.map((n) => Math.round(n * 100) / 100)),
     dailyBefore: hasPrevious ? dailyBefore.map((n) => Math.round(n * 100) / 100) : null,
     shops: shops.map((s, i) => ({ id: s.id, revenue: byShop[i]!.cents / 100, orders: byShop[i]!.orders, before: prev(byShop[i]!.before / 100) })).filter((_, i) => shopOn[i]),

@@ -15,6 +15,8 @@ export default ts.config(
     plugins: { ...a11y.flatConfigs.recommended.plugins, 'react-hooks': hooks },
     rules: {
       ...a11y.flatConfigs.recommended.rules,
+      // noUncheckedIndexedAccess types every array read as possibly missing. The data loops stay in bounds by construction.
+      '@typescript-eslint/no-non-null-assertion': 'off',
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'error',
     },

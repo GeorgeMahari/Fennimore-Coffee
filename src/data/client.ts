@@ -40,7 +40,6 @@ function useAnswer<T>(request: Request): { value: T | undefined; stale: boolean 
     })
     return () => { live = false }
   }, [key, value])
-  // eslint-disable-next-line react-hooks/refs -- deliberately shows the previous answer while waiting
   return { value: value ?? last.current, stale: !value }
 }
 

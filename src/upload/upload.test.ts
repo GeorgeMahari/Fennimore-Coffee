@@ -40,7 +40,7 @@ describe('messy files', () => {
     expect(report.groups.map((g) => g.name).sort()).toEqual(['Accessories', 'Bike repair', 'Helmets', 'Not specified', 'Rentals', 'Tyres'])
     expect(report.currency).toBe('€')
     expect(report.from >= '2026-05-01' && report.to <= '2026-09-30').toBe(true)
-    expect(report.series.reduce((s, x) => s + x.total, 0)).toBeCloseTo(report.total, 4)
+    expect(report.step).toBe('week')
   })
   it('asks when dates could be read both ways', () => {
     expect(run('date,sales\n03/04/2026,5\n05/04/2026,6').found.ambiguousDates).toBe(true)
@@ -51,6 +51,12 @@ describe('messy files', () => {
   it('works without a category and without a header', () => {
     expect(run('2026-01-01,10\n2026-01-02,20').report.total).toBe(30)
     expect(run('day,amount\n2026-01-01,10').found.mapping.category).toBeNull()
+  })
+  it('averages incomplete weeks over the days they have', () => {
+    const days = Array.from({ length: 100 }, (_, i) => `${new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10)},10`)
+    const { report } = run(['date,sales', ...days].join('\n'))
+    expect(report.step).toBe('week')
+    expect(report.series.every((s) => Math.abs(s.perDay - 10) < 1e-9)).toBe(true)
   })
   it('names the spreadsheet row of a skipped line', () => {
     expect(run('date,sales\n2026-01-01,5\n2026-01-02,oops\n2026-01-03,6\n2026-01-04,7').report.skipped[0]).toMatchObject({ row: 3, reason: 'Value is not a number' })

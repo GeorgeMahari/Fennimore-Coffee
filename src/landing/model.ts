@@ -1,4 +1,4 @@
-import { AmbientLight, BoxGeometry, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial, NeutralToneMapping, PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, WebGLRenderer } from 'three'
+import { AmbientLight, BoxGeometry, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, WebGLRenderer } from 'three'
 
 const GAP = 1.16, ROW = 1.75, TOP = 4.6
 
@@ -24,22 +24,22 @@ export function buildSkyline(values: number[][], rowColors: string[]) {
       bars.push({ mesh, month: m, row: r, height })
     })
   })
-  const floor = new Mesh(new PlaneGeometry(60, 60), new ShadowMaterial({ opacity: 0.2 }))
+  const floor = new Mesh(new PlaneGeometry(60, 60), new ShadowMaterial({ opacity: 0.26 }))
   floor.rotation.x = -Math.PI / 2
   floor.receiveShadow = true
   world.add(floor)
 
   const sun = new DirectionalLight('#fff6e8', 3.1)
-  sun.position.set(-7, 13, 8)
+  sun.position.set(-11, 12, 5)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.radius = 5
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 40 })
   scene.add(sun, new HemisphereLight('#f3fbf7', '#7d9489', 1.5), new AmbientLight('#ffffff', 0.35))
 
-  const camera = new PerspectiveCamera(24, 1.5, 0.1, 100)
-  camera.position.set(-13.5, 14.5, 23)
-  camera.lookAt(0, 1.1, 0)
+  const camera = new PerspectiveCamera(17, 1.5, 0.1, 100)
+  camera.position.set(-17, 17, 28)
+  camera.lookAt(0.2, 1.35, 0)
 
   /** One beat runs through the year. `beat` goes from 0 to 1; both ends are the resting pose. */
   const pose = (beat: number, tiltX: number, tiltY: number) => {
@@ -57,6 +57,6 @@ export function createRenderer(canvas?: HTMLCanvasElement) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: !canvas })
   renderer.toneMapping = NeutralToneMapping
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = PCFSoftShadowMap
+  renderer.shadowMap.type = PCFShadowMap
   return renderer
 }

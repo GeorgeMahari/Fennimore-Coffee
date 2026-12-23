@@ -118,7 +118,7 @@ function Results({ report: r, onColumns, onOther, onClean }: { report: Report; o
   if (!r.used) return (
     <section className="panel grid justify-items-start gap-3 p-6"><h2 className="text-2xl">None of the rows could be used</h2><p className="text-soft">Most common reason: {r.reasons[0]?.reason.toLowerCase() ?? 'the rows are empty'}. Another column may work better.</p><button type="button" className="btn btn-main" onClick={onColumns}>Change columns</button></section>
   )
-  const tiles = [{ name: `Total ${r.name.value.toLowerCase()}`, value: amount(r, r.total) }, { name: 'Average per row', value: amount(r, r.average) }, { name: 'Period', value: `${date(r.from)} to ${date(r.to)}`, small: true }]
+  const tiles = [{ name: /total/i.test(r.name.value) ? r.name.value : `Total ${r.name.value.toLowerCase()}`, value: amount(r, r.total) }, { name: 'Average per row', value: amount(r, r.average) }, { name: 'Period', value: `${date(r.from)} to ${date(r.to)}`, small: true }]
   return (
     <m.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} className="grid gap-4 xl:grid-cols-12">
       <div className="flex flex-wrap gap-2 xl:col-span-12"><button type="button" className="btn btn-quiet bg-panel" onClick={onColumns}>Change columns</button><button type="button" className="btn btn-quiet bg-panel" onClick={onClean}><Icon name="save" size={18} />Clean data as CSV</button><button type="button" className="btn btn-quiet bg-panel" onClick={onOther}>Other file</button></div>

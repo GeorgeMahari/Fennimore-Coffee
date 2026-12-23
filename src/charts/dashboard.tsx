@@ -76,7 +76,7 @@ export function RevenueChart({ view, stale, className }: Props) {
   const b = active ? Math.min(to, points.days[active.b]! + step - 1) : to
   const best = points.total.indexOf(Math.max(...points.total))
   return (
-    <Chart className={className} title="Revenue over time" caption={caption(view)} stale={stale} height={340} option={option}
+    <Chart fill className={className} title="Revenue over time" caption={caption(view)} stale={stale} height={360} option={option}
       note={step === 7 ? 'Average per day, week by week' : 'Per day'}
       summary={`Line chart of revenue. ${money(view.revenue.value)} in total. The highest point is ${label(best)} with ${money(points.total[best]!)}.`}
       table={{ head: [step === 7 ? 'Week from' : 'Day', 'Revenue', ...(points.before ? ['Period before'] : []), ...(several ? points.shops.map((s) => shopName(s.id)) : [])], rows: points.days.map((d, i) => [dateShort(toIso(d)), money(points.total[i]!), ...(points.before ? [money(points.before[i]!)] : []), ...(several ? points.shops.map((s) => money(s.values[i]!)) : [])]) }}
@@ -94,7 +94,7 @@ export function RevenueChart({ view, stale, className }: Props) {
 const bars = (theme: Look['theme'], names: string[], data: { value: number; color: string }[], narrow: boolean, format: (n: number) => string): EChartsCoreOption => ({
   grid: frame({ right: narrow ? 62 : 74, top: 0 }),
   xAxis: { type: 'value', show: false, min: 0 },
-  yAxis: { ...quietAxis(theme), type: 'category', inverse: true, data: names, axisLine: { show: false }, axisLabel: { ...axisText(theme), color: colors[theme].ink, fontSize: 14, width: narrow ? 118 : 150, overflow: 'truncate' } },
+  yAxis: { ...quietAxis(theme), type: 'category', inverse: true, data: names, axisLine: { show: false }, axisLabel: { ...axisText(theme), color: colors[theme].ink, fontSize: 14, width: narrow ? 134 : 150, overflow: 'truncate' } },
   series: [{ id: 'bars', type: 'bar', barMaxWidth: 22, cursor: 'pointer', data: data.map((d) => ({ value: d.value, itemStyle: { color: d.color, borderRadius: [0, 4, 4, 0] } })), label: { ...valueLabel(theme), position: 'right', formatter: (p: { value: number }) => format(p.value) }, emphasis: { itemStyle: { opacity: 0.82 } } }],
 })
 
@@ -110,7 +110,7 @@ export function ShopsChart({ view, stale, className }: Props) {
   }), [rows, total])
   const keep = writeFilter({ ...view.filter, shops: [], categories: [] })
   return (
-    <Chart className={className} title="Sales by shop" note="Choose a bar to open the shop" caption={caption(view)} stale={stale} height={Math.max(170, rows.length * 58)} option={option}
+    <Chart className={className} fill title="Sales by shop" note="Choose a bar to open the shop" caption={caption(view)} stale={stale} height={Math.max(170, rows.length * 58)} option={option}
       summary={`Bar chart of revenue by shop. ${rows.map((s) => `${shopName(s.id)} ${money(s.revenue)}`).join(', ')}.`}
       table={{ head: ['Shop', 'Revenue', 'Orders', 'Change'], rows: rows.map((s) => [{ text: shopName(s.id), to: `/app/locations/${s.id}/`, search: keep }, money(s.revenue), count(s.orders), signed(s.revenue, s.before)]) }}
       onPick={({ dataIndex }) => { const s = rows[dataIndex]; if (s) navigate(`/app/locations/${s.id}/`, keep) }} />
@@ -129,7 +129,7 @@ export function ProductsChart({ view, stale, className }: Props) {
   }), [top])
   const keep = writeFilter({ ...view.filter, categories: [] })
   return (
-    <Chart className={className} title="Top products" note={rows.length > 8 ? `By revenue, 8 of ${rows.length}. The table has them all.` : 'By revenue'} caption={caption(view)} stale={stale} height={Math.max(150, top.length * 38)} option={option}
+    <Chart className={className} fill title="Top products" note={rows.length > 8 ? `By revenue, 8 of ${rows.length}. The table has them all.` : 'By revenue'} caption={caption(view)} stale={stale} height={Math.max(150, top.length * 38)} option={option}
       summary={`Bar chart of the best sellers. ${top.slice(0, 3).map((p) => `${productName(p.id)} ${money(p.revenue)}`).join(', ')}.`}
       table={{ head: ['Product', 'Revenue', 'Sold', 'Change'], rows: rows.map((p) => [{ text: productName(p.id), to: `/app/products/${p.id}/`, search: keep }, money(p.revenue), count(p.units), signed(p.revenue, p.before)]) }}
       onPick={({ dataIndex }) => { const p = top[dataIndex]; if (p) navigate(`/app/products/${p.id}/`, keep) }} />
@@ -165,7 +165,7 @@ export function HoursChart({ view, stale, className }: Props) {
       o.observe(el)
       return () => { o.disconnect() }
     }, [])}>
-      <Chart className="h-full" title="Busy hours" note={<>Average orders per hour <Scale high={Math.round(top.v)} /></>} caption={caption(view)} stale={stale} height={narrow ? 440 : 300} option={option}
+      <Chart className="h-full" fill title="Busy hours" note={<>Average orders per hour <Scale high={Math.round(top.v)} /></>} caption={caption(view)} stale={stale} height={narrow ? 440 : 300} option={option}
         summary={top.v ? `Heatmap of orders by weekday and hour. The busiest hour is ${weekdays[top.d]} ${hours(top.h + OPEN, top.h + OPEN + 1)} with ${count(top.v)} orders.` : 'No orders in this selection.'}
         table={{ head: ['Hour', ...weekdays.map((d) => d.slice(0, 3))], rows: Array.from({ length: HOURS }, (_, h) => [hour(h + OPEN), ...weekdays.map((_, d) => decimal(ordersPerHour(view, d, h)))]) }} />
     </div>
@@ -176,10 +176,10 @@ const Scale = ({ high }: { high: number | string }) => (
 )
 
 export function CohortChart({ view, stale, className }: Props) {
-  const rows = view.cohorts
+  const rows = useMemo(() => view.cohorts.filter((r) => r.kept[0] !== null), [view])
   const option = useCallback(({ theme, narrow }: Look): EChartsCoreOption => {
     const c = colors[theme]
-    const data = rows.flatMap((r, y) => r.kept.flatMap((v, x) => (v === null ? [] : [{ value: [x, y, v], label: { color: v > (theme === 'light' ? 0.42 : 0.5) ? (theme === 'light' ? '#FFFFFF' : c['on-action']) : c.ink } }])))
+    const data = rows.flatMap((r, y) => r.kept.flatMap((v, x) => (v === null ? [] : [{ value: [x, y, v], label: { color: v > (theme === 'light' ? 0.565 : 0.42) ? (theme === 'light' ? '#FFFFFF' : c['on-action']) : c.ink } }])))
     return {
       grid: frame({ right: 0, top: 24 }),
       xAxis: { ...quietAxis(theme), type: 'category', position: 'top', data: Array.from({ length: 11 }, (_, i) => String(i + 1)), axisLine: { show: false } },
@@ -193,12 +193,12 @@ export function CohortChart({ view, stale, className }: Props) {
       series: [{ id: 'cohort', type: 'heatmap', data, label: { show: true, fontFamily: axisText(theme).fontFamily, fontSize: narrow ? 11 : 12, formatter: (p: { value: number[] }) => String(Math.round(p.value[2]! * 100)) }, itemStyle: { borderColor: c.panel, borderWidth: 2, borderRadius: 4 }, emphasis: { itemStyle: { borderColor: c.ink } } }],
     }
   }, [rows])
-  if (!rows.length || !rows.some((r) => r.kept[0] !== null)) return (
+  if (!rows.length) return (
     <section className={`panel p-4 md:p-5 ${className ?? ''}`}><h2 className="text-xl">Do new members come back?</h2><p className="mt-2 text-soft">Needs at least two complete months of data. Choose a later end date to see it.</p></section>
   )
   return (
     <Chart className={className} title="Do new members come back?" note="% of members who joined in a month and bought again 1, 2, 3… months later" caption={caption(view)} stale={stale} height={Math.max(150, 30 + rows.length * 30)} option={option}
-      summary={`Retention table by joining month. ${rows.filter((r) => r.kept[0] !== null).slice(-3).map((r) => `${demoMonth(r.month)}: ${percent(r.kept[0]!)} came back after one month`).join('. ')}.`}
+      summary={`Retention table by joining month. ${rows.slice(-3).map((r) => `${demoMonth(r.month)}: ${percent(r.kept[0]!)} came back after one month`).join('. ')}.`}
       table={{ head: ['Joined', 'Members', ...Array.from({ length: 11 }, (_, i) => `+${i + 1}`)], rows: rows.map((r) => [demoMonth(r.month), count(r.size), ...r.kept.map((k) => (k === null ? '' : percent(k)))]) }} />
   )
 }
@@ -212,6 +212,6 @@ export function DayChart({ view, stale, className }: Props) {
     series: [{ id: 'hours', type: 'bar', barMaxWidth: 24, data: view.hours, itemStyle: { color: colors[theme].action, borderRadius: [4, 4, 0, 0] } }],
   }), [view])
   const best = view.hours.indexOf(Math.max(...view.hours))
-  return <Chart className={className} title="When it sells" note="Revenue per hour on an average day" caption={caption(view)} stale={stale} height={240} option={option}
+  return <Chart className={className} fill title="When it sells" note="Revenue per hour on an average day" caption={caption(view)} stale={stale} height={240} option={option}
     summary={`Column chart by hour. The best hour is ${hours(best + OPEN, best + OPEN + 1)}.`} table={{ head: ['Hour', 'Revenue'], rows: view.hours.map((v, h) => [hour(h + OPEN), money(v)]) }} />
 }

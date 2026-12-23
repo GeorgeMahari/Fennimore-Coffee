@@ -90,6 +90,8 @@ export function Filters({ filter, hide = [] }: { filter: Filter; hide?: ('shops'
         </button>
         {clear}
       </div>
+      {/* A tap on the backdrop closes it, as Escape and the close button do. */}
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */}
       <dialog ref={sheet} className="sheet md:hidden" aria-label="Filters" onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close() }}>
         <div className="flex items-center justify-between border-b border-line py-2 pr-2 pl-5"><h2 className="text-xl">Filters</h2><button type="button" className="btn-icon" aria-label="Close filters" onClick={() => sheet.current?.close()}><Icon name="close" /></button></div>
         <div className="overflow-y-auto px-2 pt-2 pb-4">

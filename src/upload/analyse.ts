@@ -27,8 +27,8 @@ export interface Report {
   to: string
   total: number
   average: number
-  /** One entry per day, week or month. */
-  series: { start: string; total: number }[]
+  /** Average per day for each day, week or month, so an incomplete week at either end never looks like a drop. */
+  series: { start: string; perDay: number }[]
   step: 'day' | 'week' | 'month'
   groups: { name: string; total: number; count: number }[]
   /** Average total per weekday, Monday first. */
@@ -214,7 +214,7 @@ export function analyse(table: Table, mapping: Mapping): Report {
   }
   const series: Report['series'] = []
   // Days without records count as zero, so gaps stay visible. The limit guards against one stray date.
-  if (records.length) for (let t = startOf(from); t <= to && series.length < 2000; t = next(t)) series.push({ start: iso(t), total: sums.get(t) ?? 0 })
+  if (records.length) for (let t = startOf(from); t <= to && series.length < 2000; t = next(t)) series.push({ start: iso(t), perDay: (sums.get(t) ?? 0) / ((Math.min(next(t) - DAY, to) - Math.max(t, from)) / DAY + 1) })
   const occurs = new Array<number>(7).fill(0)
   if (span < 40_000) for (let k = 0; k < span; k++) occurs[(new Date(from + k * DAY).getUTCDay() + 6) % 7]! += 1
   const weekdays = perWeekday.map((v, i) => (occurs[i] ? v / occurs[i]! : 0))

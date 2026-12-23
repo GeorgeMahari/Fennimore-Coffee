@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { landing, shops } from '../content'
 import { useLanding } from '../data/client'
+import { rowsBySize } from './rows'
 import { reducedMotion } from '../lib/prefs'
 
 const base = import.meta.env.BASE_URL
@@ -23,7 +24,7 @@ export function Skyline() {
     let stop: (() => void) | undefined, gone = false, timer = 0
     const start = () => {
       if (gone || !canvas.current || !capable()) return
-      import('./live').then(({ startSkyline }) => { if (!gone && canvas.current) stop = startSkyline(canvas.current, values, shops.map((s) => s.color.light), () => { setLive(true) }) }, () => { /* the still stays */ })
+      import('./live').then(({ startSkyline }) => { if (!gone && canvas.current) stop = startSkyline(canvas.current, ...rowsBySize(values), () => { setLive(true) }) }, () => { /* the still stays */ })
     }
     // Phones wait for the first touch or scroll, so the page itself comes first.
     const touch = matchMedia('(pointer: coarse)').matches

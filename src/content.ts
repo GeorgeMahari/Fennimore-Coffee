@@ -119,7 +119,7 @@ export const landing = {
   skylineCaption: 'Twelve months, four shops. Each bar is one month of revenue.',
   day: {
     title: 'Every business has a beat',
-    intro: 'Scroll through one Saturday at the Harbour Street shop. The same strip appears at the top of the dashboard, for whichever shop and dates you choose.',
+    intro: 'Scroll through one Saturday at the Harbour Street shop. The dashboard draws the same strip for any shop and any dates you choose.',
     /** Shown from the given hour onwards. */
     moments: [
       { hour: 7, text: 'Doors open. One barista is plenty.' },

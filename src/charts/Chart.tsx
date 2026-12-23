@@ -19,6 +19,8 @@ interface Props {
   /** Period and filters, printed on the exported picture. */
   caption: string
   height: number
+  /** Grow with the panel, `height` being the least. */
+  fill?: boolean
   /** Must be stable between renders (useCallback), or the chart redraws. */
   option: (look: Look) => EChartsCoreOption
   table: ChartTable
@@ -35,7 +37,7 @@ export const Waiting = ({ height }: { height: number }) => (
   </div>
 )
 
-export function Chart({ title, note, summary, caption, height, option, table, stale = false, controls, onPick, onZoom, className = '' }: Props) {
+export function Chart({ title, note, summary, caption, height, fill = false, option, table, stale = false, controls, onPick, onZoom, className = '' }: Props) {
   const theme = useTheme()
   const box = useRef<HTMLDivElement>(null)
   const chart = useRef<EChartsType | null>(null)
@@ -103,9 +105,9 @@ export function Chart({ title, note, summary, caption, height, option, table, st
         </div>
       </div>
       {controls && <div className="mt-3">{controls}</div>}
-      <div className="relative mt-3" data-live data-stale={stale}>
-        <div className={asTable ? 'invisible h-0 overflow-hidden' : ''}>
-          <div ref={box} role="img" aria-label={summary} style={{ height }} className={`transition-opacity duration-300 ${ready ? '' : 'opacity-0'}`} />
+      <div className={`relative mt-3 ${fill && !asTable ? 'flex-1' : ''}`} style={fill && !asTable ? { minHeight: height } : undefined} data-live data-stale={stale}>
+        <div className={asTable ? 'invisible h-0 overflow-hidden' : fill ? 'absolute inset-0' : ''}>
+          <div ref={box} role="img" aria-label={summary} style={{ height: fill && !asTable ? '100%' : height }} className={`transition-opacity duration-300 ${ready ? '' : 'opacity-0'}`} />
           {!ready && <div className="absolute inset-0">{failed ? <p className="grid h-full place-items-center text-center text-soft">The chart could not be loaded. The table view still works.</p> : <Waiting height={height} />}</div>}
         </div>
         {asTable && (
