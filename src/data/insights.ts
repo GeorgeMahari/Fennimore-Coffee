@@ -1,4 +1,4 @@
-import { categories, products, shops } from '../content.ts'
+import { categories, products, shops, staff as people } from '../content.ts'
 import { cents, count, decimal, hours as hourRange, money, percent } from '../lib/format.ts'
 import { HOURS, OPEN, weekdays } from './calendar.ts'
 import type { View } from './query.ts'
@@ -21,7 +21,7 @@ const shopName = (id: string) => shops.find((s) => s.id === id)?.name ?? id
 /** With only some items selected, orders no longer describe the whole workload. */
 const partial = (view: View) => view.filter.categories.length > 0 || view.filter.product !== undefined
 
-/** Orders per barista-hour in every two-hour window, with each shop's own average. */
+/** Orders per staff hour in every two-hour window, with each shop's own average. */
 function staffing(view: View) {
   return view.shops.flatMap(({ id }) => {
     const s = shops.findIndex((x) => x.id === id)
@@ -49,9 +49,9 @@ const shortStaffed: Rule = (view) => {
   if (!top || top.load < top.average * 1.5) return null
   return {
     id: 'short-staffed', tone: 'act', score: 10,
-    title: `Add a barista at ${shopName(top.id)} on ${weekdays[top.day]}s, ${hourRange(top.from, top.from + 2)}`,
-    detail: `It is the hardest two hours of the week: ${count(top.load)} orders per barista-hour, against ${count(top.average)} on average at this shop. One more person would bring it down to ${count(top.orders / (top.baristas + 2))}.`,
-    evidence: `${count(top.orders)} orders in two hours, ${decimal(top.baristas / 2)} baristas on shift`,
+    title: `Add ${people.a} at ${shopName(top.id)} on ${weekdays[top.day]}s, ${hourRange(top.from, top.from + 2)}`,
+    detail: `It is the hardest two hours of the week: ${count(top.load)} orders per ${people.one}-hour, against ${count(top.average)} on average at this shop. One more person would bring it down to ${count(top.orders / (top.baristas + 2))}.`,
+    evidence: `${count(top.orders)} orders in two hours, ${decimal(top.baristas / 2)} ${people.many} on shift`,
     link: { label: `Open ${shopName(top.id)}`, to: `/app/locations/${top.id}/` },
   }
 }
@@ -123,8 +123,8 @@ const quietWindow: Rule = (view) => {
   return {
     id: 'quiet-window', tone: 'watch', score: 3.5,
     title: `${shopName(low.id)} has spare hands on ${weekdays[low.day]}s, ${hourRange(low.from, low.from + 2)}`,
-    detail: `Each barista handles ${count(low.load)} orders an hour, against ${count(low.average)} on average. Use the time for prep, or move a shift to a busier window.`,
-    evidence: `${count(low.orders)} orders in two hours, ${decimal(low.baristas / 2)} baristas on shift`,
+    detail: `Each ${people.one} handles ${count(low.load)} orders an hour, against ${count(low.average)} on average. Use the time for prep, or move a shift to a busier window.`,
+    evidence: `${count(low.orders)} orders in two hours, ${decimal(low.baristas / 2)} ${people.many} on shift`,
     link: { label: `Open ${shopName(low.id)}`, to: `/app/locations/${low.id}/` },
   }
 }

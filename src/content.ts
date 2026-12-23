@@ -64,6 +64,9 @@ export const shops: Shop[] = [
   { id: 'old-mill', name: 'Old Mill', note: 'Residential. Regulars, slow mornings, long lunches.', rhythm: 'neighbourhood', ordersPerDay: 158, drift: -0.38, color: { light: '#8E3A8C', dark: '#B95CB4' } },
 ]
 
+/** What the people on shift are called. Used in the staffing insights. */
+export const staff = { a: 'a barista', one: 'barista', many: 'baristas' }
+
 export interface Product {
   id: string
   name: string
