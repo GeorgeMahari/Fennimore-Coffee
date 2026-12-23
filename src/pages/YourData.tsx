@@ -19,16 +19,17 @@ function useUploadWorker() {
   const waiting = useRef(new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>())
   const next = useRef(0)
   useEffect(() => () => { worker.current?.terminate(); worker.current = null }, [])
-  return <T,>(job: Job, transfer: Transferable[] = []): Promise<T> => {
+  return async <T,>(job: Job, transfer: Transferable[] = []): Promise<T> => {
     if (!worker.current) {
-      const w = new Worker(new URL('../upload/worker.ts', import.meta.url), { type: 'module' })
+      let w: Worker
+      try { w = new Worker(new URL('../upload/worker.ts', import.meta.url), { type: 'module' }) } catch { throw new Error('This browser blocks the file reader. Try another browser.') }
       w.onmessage = ({ data }: MessageEvent<{ id: number; result?: unknown; problem?: string }>) => {
         const call = waiting.current.get(data.id)
         waiting.current.delete(data.id)
         if (data.problem) call?.reject(new Error(data.problem))
         else call?.resolve(data.result)
       }
-      w.onerror = () => { waiting.current.forEach((c) => { c.reject(new Error('The file reader stopped. Reload the page and try again.')) }); waiting.current.clear() }
+      w.onerror = () => { waiting.current.forEach((c) => { c.reject(new Error('The file reader stopped. Try again, or reload the page.')) }); waiting.current.clear(); w.terminate(); worker.current = null }
       worker.current = w
     }
     const id = next.current++
@@ -44,7 +45,7 @@ function Drop({ onFile, onSample, problem }: { onFile: (f: File) => void; onSamp
   const [over, setOver] = useState(false)
   const drop = (e: DragEvent) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (f) onFile(f) }
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       {/* Dropping is a shortcut. The button inside does the same for keyboard and touch. */}
       <section aria-labelledby="drop" onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false) }} onDrop={drop}
         className={`relative grid min-h-96 place-content-center justify-items-center gap-3 rounded-panel border-2 border-dashed px-6 py-12 text-center transition-colors duration-150 ${over ? 'border-action bg-wash' : 'border-edge bg-panel'}`}>
@@ -81,7 +82,7 @@ function Columns({ name, file, initial, busy, onReady, onBack }: { name: string;
   const options = (kind: 'date' | 'number' | 'text') => file.headers.map((h, i) => <option key={i} value={i}>{h}{file.kinds[i] === kind ? '' : file.kinds[i] === 'empty' ? ' (empty)' : ` (looks like ${file.kinds[i] === 'text' ? 'text' : `a ${file.kinds[i]}`})`}</option>)
   const same = map.date === map.value
   return (
-    <form className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]" onSubmit={(e) => { e.preventDefault(); setAsked(true); if (!same && (!ask || order)) onReady({ ...map, order: order ?? map.order }) }}>
+    <form className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]" onSubmit={(e) => { e.preventDefault(); setAsked(true); if (!same && (!ask || order)) onReady({ ...map, order: order ?? map.order }) }}>
       <section aria-labelledby="columns" className="panel flex flex-col gap-5 p-5 md:p-6">
         <div><h2 id="columns" className="text-2xl">Did we get this right?</h2><p className="mt-1 text-soft">{name}, {count(file.rowCount)} rows. Change a column if the guess is wrong.</p></div>
         <Choice label="Date" hint="When it happened" value={String(map.date)} onChange={(v) => { setMap({ ...map, date: Number(v) }) }}>{options('date')}</Choice>
@@ -120,7 +121,7 @@ function Results({ report: r, onColumns, onOther, onClean }: { report: Report; o
   )
   const tiles = [{ name: /total/i.test(r.name.value) ? r.name.value : `Total ${r.name.value.toLowerCase()}`, value: amount(r, r.total) }, { name: 'Average per row', value: amount(r, r.average) }, { name: 'Period', value: `${date(r.from)} to ${date(r.to)}`, small: true }]
   return (
-    <m.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} className="grid gap-4 xl:grid-cols-12">
+    <m.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} className="grid grid-cols-1 gap-4 xl:grid-cols-12">
       <div className="flex flex-wrap gap-2 xl:col-span-12"><button type="button" className="btn btn-quiet bg-panel" onClick={onColumns}>Change columns</button><button type="button" className="btn btn-quiet bg-panel" onClick={onClean}><Icon name="save" size={18} />Clean data as CSV</button><button type="button" className="btn btn-quiet bg-panel" onClick={onOther}>Other file</button></div>
       <dl className="panel grid md:grid-cols-3 xl:col-span-12">{tiles.map((t, i) => <div key={t.name} className={`flex flex-col gap-1.5 border-line p-4 md:p-5 ${i ? 'border-t md:border-t-0 md:border-l' : ''}`}><dt className="font-medium text-soft">{t.name}</dt><dd className={`font-display font-bold tracking-tight ${t.small ? 'text-xl md:text-2xl' : 'text-3xl md:text-4xl'}`}>{t.value}</dd></div>)}</dl>
       <div className="xl:col-span-8"><SeriesChart report={r} /></div>

@@ -27,7 +27,7 @@ export function Overview({ filter }: { filter: Filter }) {
     <>
       <PageHead title="Overview" lead={<>{brand.business}, {shops.length} shops. <span data-live>{range(filter.from, filter.to)}.</span></>} filter={filter} filters={<Filters filter={filter} />} />
       {!view ? <Loading /> : !view.orders.value ? <Empty /> : (
-        <div className="grid gap-4 xl:grid-cols-12">
+        <div className="page-grid grid grid-cols-1 gap-4 xl:grid-cols-12">
           <div className="xl:col-span-12"><Figures view={view} stale={stale} /></div>
           <div className="grid grid-rows-[1fr_auto_auto] gap-4 max-xl:contents xl:col-span-8">
             <div className="max-xl:order-2"><RevenueChart className="h-full" view={view} stale={stale} /></div>

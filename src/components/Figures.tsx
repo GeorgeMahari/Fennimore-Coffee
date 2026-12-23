@@ -45,7 +45,7 @@ export function Figures({ view, stale, product }: { view: View; stale: boolean; 
       {cells.map(({ label, measure, format, points, note }, i) => (
         <div key={label} title={note} className={`flex flex-col gap-1 border-line p-3.5 md:p-5 ${i % 2 ? 'border-l' : ''} ${i > 1 ? 'border-t xl:border-t-0' : ''} ${i === 2 ? 'xl:border-l' : ''}`}>
           <h2 className="font-sans text-sm leading-snug md:text-[.9375rem] font-medium text-soft">{label}</h2>
-          <p className={`font-display leading-none font-bold tracking-tight ${i ? 'text-[1.75rem] md:text-4xl' : 'text-[1.75rem] md:text-5xl'}`}><Count value={measure.value} format={format} /></p>
+          <p className={`font-display leading-none font-bold tracking-tight ${i ? 'text-[1.75rem] max-[350px]:text-2xl md:text-4xl' : 'text-[1.75rem] max-[350px]:text-2xl md:text-5xl'}`}><Count value={measure.value} format={format} /></p>
           <div className="mt-auto pt-2"><Trend points={measure.trend} /></div>
           <Change measure={measure} days={days} points={points} />
         </div>

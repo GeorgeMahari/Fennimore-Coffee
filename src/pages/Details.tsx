@@ -25,7 +25,7 @@ export function ShopPage({ shop, filter: base }: { shop: Shop; filter: Filter })
     <>
       <PageHead above={<Crumbs to="/app/locations/" name="All shops" filter={base} />} title={shop.name} lead={shop.note} filter={filter} filters={<Filters filter={{ ...base, shops: [] }} hide={['shops']} />} />
       {!view ? <Loading /> : !view.orders.value ? <Empty /> : (
-        <div className="grid gap-4 xl:grid-cols-12">
+        <div className="page-grid grid grid-cols-1 gap-4 xl:grid-cols-12">
           <div className="max-xl:-order-2 xl:col-span-12"><Figures view={view} stale={stale} /></div>
           <div className="grid min-w-0 grid-rows-[1fr_auto] gap-4 xl:col-span-8"><RevenueChart className="h-full" view={view} stale={stale} /><Beat view={view} stale={stale} /></div>
           <div className="max-xl:-order-1 xl:col-span-4"><Insights view={view} stale={stale} limit={3} /></div>
@@ -46,7 +46,7 @@ export function ProductPage({ product, filter: base }: { product: Product; filte
     <>
       <PageHead above={<Crumbs to="/app/products/" name="All products" filter={base} />} title={product.name} lead={`${category.name}, ${cents(product.price)}.${product.season ? ` Sells best in ${product.season}.` : ''}`} filter={filter} filters={<Filters filter={{ ...base, categories: [] }} hide={['categories']} />} />
       {!view ? <Loading /> : !view.orders.value ? <Empty /> : (
-        <div className="grid gap-4 xl:grid-cols-12">
+        <div className="page-grid grid grid-cols-1 gap-4 xl:grid-cols-12">
           <div className="max-xl:-order-2 xl:col-span-12"><Figures view={view} stale={stale} product /></div>
           <div className="xl:col-span-8"><RevenueChart className="h-full" view={view} stale={stale} /></div>
           <section aria-labelledby="together" className="panel p-4 max-xl:-order-1 md:p-5 xl:col-span-4">

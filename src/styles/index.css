@@ -55,6 +55,8 @@
   .panel { background: var(--c-panel); border: 1px solid var(--c-line); border-radius: 10px; }
   .link { color: var(--c-action); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
   .link:hover { text-decoration-thickness: 2px; }
+  /* Where blocks are reordered on small screens, the keyboard follows what is seen (browsers that support it). */
+  .page-grid { reading-flow: grid-order; }
   .num { font-variant-numeric: tabular-nums; }
   .data-table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
   .data-table th, .data-table td { padding: .5rem .75rem .5rem 0; text-align: left; border-bottom: 1px solid var(--c-line); }
