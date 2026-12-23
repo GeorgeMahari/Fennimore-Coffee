@@ -20,6 +20,8 @@ async function load(path) {
 
 export async function serve() {
   // SITE=https://... checks a published site instead of the local build.
+  if (process.env.SITE) return { url: process.env.SITE, close: () => {} }
+  // SITE=https://... checks a published site instead of the local build.
   if (process.env.SITE) return { url: process.env.SITE, close: () => undefined }
   const server = createServer(async (request, response) => {
     let path = decodeURIComponent(new URL(request.url, 'http://x').pathname)
