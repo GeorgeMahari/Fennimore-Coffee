@@ -3,6 +3,8 @@ import { createRoot, hydrateRoot } from 'react-dom/client'
 import { App } from './App'
 import { markOpened } from './components/Count'
 import { remember } from './data/client'
+import { currentPath } from './lib/router'
+import { loadPage } from './pages/load'
 import './styles/index.css'
 
 const root = document.getElementById('root')
@@ -20,5 +22,6 @@ function Started() {
 }
 const app = <StrictMode><Started /></StrictMode>
 // Built pages arrive prerendered; the dev server sends an empty root.
-if (root.firstElementChild) hydrateRoot(root, app)
-else createRoot(root).render(app)
+const prerendered = root.firstElementChild !== null
+// If the file cannot be loaded, the app itself explains it.
+void loadPage(currentPath()).catch(() => undefined).then(() => { if (prerendered) hydrateRoot(root, app); else createRoot(root).render(app) })

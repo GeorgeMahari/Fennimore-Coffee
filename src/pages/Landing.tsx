@@ -8,6 +8,7 @@ import { brand, contact, landing } from '../content'
 import { HOURS, OPEN } from '../data/calendar'
 import { useLanding } from '../data/client'
 import { count, hour, money } from '../lib/format'
+import { useTitle } from '../lib/router'
 import { Skyline } from '../landing/Skyline'
 
 const base = import.meta.env.BASE_URL
@@ -71,6 +72,7 @@ function Messy() {
 }
 
 export default function Landing() {
+  const title = useTitle()
   return (
     <>
       <a href="#main" className="btn btn-main fixed top-2 left-2 z-50 -translate-y-20 focus:translate-y-0">Skip to content</a>
@@ -81,7 +83,7 @@ export default function Landing() {
       <main id="main">
         <section aria-labelledby="hero" className="mx-auto grid max-w-[1360px] items-center gap-x-6 gap-y-6 pb-16 md:px-4 lg:min-h-[min(46rem,calc(100dvh-5.5rem))] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:px-8 lg:pt-6 lg:pb-14">
           <div className="px-4 pt-8 lg:px-0 lg:pt-0">
-            <h1 id="hero" tabIndex={-1} className="text-[2.625rem] leading-[1.02] font-bold tracking-tight outline-none sm:text-6xl xl:text-[4.25rem]">{landing.headline}</h1>
+            <h1 ref={title} id="hero" tabIndex={-1} className="text-[2.625rem] leading-[1.02] font-bold tracking-tight outline-none sm:text-6xl xl:text-[4.25rem]">{landing.headline}</h1>
             <p className="mt-5 max-w-[52ch] text-lg text-soft">{landing.intro}</p>
             <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3"><Link to="/app/" className="btn btn-main min-h-13 px-6 text-lg">{landing.open}<Icon name="arrow" /></Link><Link to="/app/your-data/" className="link inline-flex min-h-11 items-center">{landing.own}</Link></div>
           </div>
